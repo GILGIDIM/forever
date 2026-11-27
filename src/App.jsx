@@ -3,6 +3,7 @@ import { api } from './api.js';
 import { poolLabel } from './format.js';
 import PoolView from './components/PoolView.jsx';
 import NewPoolForm from './components/NewPoolForm.jsx';
+import { SceneProvider } from './components/Scene.jsx';
 
 // Routes: "/"               your warbands (signed in) or the sign-in page
 //         "/u/<handle>"     someone's public warbands, read-only
@@ -36,11 +37,19 @@ function Header({ me, onSignOut, go }) {
   return (
     <header className="site-head">
       <a className="brand" href="/" onClick={(e) => { e.preventDefault(); go('/'); }}>
-        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-          <path d="M16 3l10 5.5v8.5c0 5.6-4.3 10-10 12-5.7-2-10-6.4-10-12V8.5z" fill="none" stroke="currentColor" strokeWidth="2" />
-          <path d="M11 11h10M11 11v11M11 16h7" stroke="currentColor" strokeWidth="2" fill="none" />
+        <svg className="brand-crest" viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
+          <defs>
+            <linearGradient id="crest-gold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff3c4" /><stop offset="0.45" stopColor="#e3b04b" /><stop offset="1" stopColor="#8a5a1c" />
+            </linearGradient>
+            <radialGradient id="crest-fill" cx="0.5" cy="0.35" r="0.7">
+              <stop offset="0" stopColor="#3b6fd0" /><stop offset="1" stopColor="#0d1f45" />
+            </radialGradient>
+          </defs>
+          <path d="M16 2.5l11 6v9c0 6-4.6 10.6-11 12.8C9.6 28.1 5 23.5 5 17.5v-9z" fill="url(#crest-fill)" stroke="url(#crest-gold)" strokeWidth="2.2" />
+          <path d="M11.5 10.5h9M11.5 10.5v12M11.5 16h7" stroke="url(#crest-gold)" strokeWidth="2.6" fill="none" strokeLinecap="square" />
         </svg>
-        <span>Forever Warband</span>
+        <span className="brand-text"><span className="brand-small">Forever</span><span className="brand-big">Warband</span></span>
       </a>
       <div className="site-user">
         {me?.user ? (
@@ -74,7 +83,6 @@ function Landing({ me }) {
   const signinError = new URLSearchParams(window.location.search).get('signin');
   return (
     <main className="hero">
-      <div className="hero-art" aria-hidden="true" />
       <div className="hero-body">
         <h1>Create your Forever Warband</h1>
         <p>Plan your warband tracking their faction, race, class, names, levels and professions.</p>
@@ -156,7 +164,7 @@ function MyPools({ me, route, go }) {
 
   if (pools.length === 0 || creating) {
     return (
-      <main className="start">
+      <main className="start frame">
         {syncResult && <SyncSummary result={syncResult} />}
         <h1>{pools.length === 0 ? 'Where will you be playing?' : 'New warband'}</h1>
         <p className="muted">Each region and ruleset gets its own warband, so you can plan a Hardcore set separately from your PvP characters.</p>
@@ -187,10 +195,10 @@ function SharedPools({ handle, route, go, me }) {
   const [error, setError] = useState(null);
   useEffect(() => { api.userPools(handle).then(setData).catch(setError); }, [handle]);
 
-  if (error) return <main className="landing"><p className="status status-error">{error.message}</p></main>;
+  if (error) return <main className="landing frame"><p className="status status-error">{error.message}</p></main>;
   if (!data) return <p className="hint pad">Loading…</p>;
   if (data.pools.length === 0) {
-    return <main className="landing"><p>{data.owner.battletag.split('#')[0]} hasn't shared any warbands.</p></main>;
+    return <main className="landing frame"><p>{data.owner.battletag.split('#')[0]} hasn't shared any warbands.</p></main>;
   }
   const active = data.pools.find((p) => p.id === route.pool) || data.pools[0];
   return (
@@ -215,19 +223,21 @@ export default function App() {
   const signOut = async () => { await api.logout(); window.location.href = '/'; };
 
   let body;
-  if (error) body = <main className="landing"><p className="status status-error">Couldn't reach the server: {error.message}</p></main>;
+  if (error) body = <main className="landing frame"><p className="status status-error">Couldn't reach the server: {error.message}</p></main>;
   else if (!me) body = <p className="hint pad">Loading…</p>;
   else if (route.handle) body = <SharedPools handle={route.handle} route={route} go={go} me={me} />;
   else if (!me.user) body = <Landing me={me} />;
   else body = <MyPools me={me} route={route} go={go} />;
 
   return (
-    <div className="app">
-      <Header me={me} onSignOut={signOut} go={go} />
-      {body}
-      <footer className="site-foot">
-        <p>Fan-made planner. World of Warcraft and Blizzard are trademarks of Blizzard Entertainment.</p>
-      </footer>
-    </div>
+    <SceneProvider>
+      <div className="app">
+        <Header me={me} onSignOut={signOut} go={go} />
+        {body}
+        <footer className="site-foot">
+          <p>Fan-made planner. World of Warcraft and Blizzard are trademarks of Blizzard Entertainment.</p>
+        </footer>
+      </div>
+    </SceneProvider>
   );
 }

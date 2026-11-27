@@ -147,14 +147,14 @@ export default function CharacterEditor({ character, isNew, region, ruleset, onS
 
   const fromArmory = (a) => set({
     forename: a.forename, surname: a.surname, faction: a.faction, race: a.race || '', class: a.class || '',
-    gender: a.gender, level: a.level, professions: a.professions, armorySlug: a.slug,
+    gender: a.gender, level: a.level, professions: a.professions, armorySlug: a.slug, pvp: a.pvp || null,
   });
 
   const classes = c.faction ? classesForFaction(c.faction) : [];
   const races = c.faction && c.class ? racesFor(c.faction, c.class) : [];
 
   return (
-    <dialog ref={ref} className="editor" onClose={onClose} aria-labelledby="editor-title">
+    <dialog ref={ref} className="editor frame" onClose={onClose} aria-labelledby="editor-title">
       <form onSubmit={submit} noValidate>
         <header className="editor-head">
           <Portrait race={c.race} gender={c.gender} classId={c.class} faction={c.faction} level={c.level} size={64} />
@@ -162,7 +162,7 @@ export default function CharacterEditor({ character, isNew, region, ruleset, onS
             <h2 id="editor-title">{isNew ? 'New character' : (c.forename || 'Edit character')}</h2>
             <p className="muted">Drag rows in the list to change who comes first.</p>
           </div>
-          <button type="button" className="icon-btn close" onClick={() => ref.current.close()} aria-label="Close">✕</button>
+          <button type="button" className="close-x" onClick={() => ref.current.close()} aria-label="Close">✕</button>
         </header>
 
         {c.armorySlug ? (

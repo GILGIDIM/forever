@@ -31,5 +31,6 @@ export const api = {
   deletePool: (id) => request('DELETE', `/api/pools/${id}`),
   userPools: (handle) => request('GET', `/api/users/${encodeURIComponent(handle)}`),
   sync: () => request('POST', '/api/sync'),
+  armory: (characterId) => request('GET', `/api/armory?character=${encodeURIComponent(characterId)}`),
   lookup: (region, q) => request('GET', `/api/lookup?region=${region}&q=${encodeURIComponent(q)}`),
 };

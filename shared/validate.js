@@ -1,13 +1,24 @@
 import {
   FACTION_BY_ID, CLASS_BY_ID, RACE_BY_ID, PROFESSION_BY_ID, GENDERS,
   LEVEL_CAP, PROFESSION_CAP, MAX_PRIMARY_PROFESSIONS, MAX_CHARACTERS_PER_POOL,
-  MAX_NAME_LENGTH, isValidCombo,
+  MAX_NAME_LENGTH, MAX_PVP_RANK, isValidCombo,
 } from './gameData.js';
 
 const GENDER_IDS = new Set(GENDERS.map((g) => g.id));
 const ID_RE = /^[A-Za-z0-9-]{8,64}$/;
 
 const cleanName = (s) => String(s ?? '').trim().replace(/\s+/g, ' ');
+
+// PvP comes from the armory and is only carried through a save; anything
+// malformed is dropped rather than rejected.
+function cleanPvp(p) {
+  if (!p || typeof p !== 'object') return null;
+  const rank = Number(p.rank);
+  const kills = Number(p.kills);
+  if (!Number.isInteger(rank) || rank < 0 || rank > MAX_PVP_RANK) return null;
+  if (!Number.isInteger(kills) || kills < 0) return null;
+  return { rank, kills };
+}
 
 // Returns { character, errors }. character is normalised (trimmed names,
 // integer levels, professions limited to known ids with 0..cap values).
@@ -26,6 +37,7 @@ export function validateCharacter(input) {
     professions: {},
     armorySlug: c.armorySlug ? String(c.armorySlug).trim().toLowerCase() : null,
     syncedAt: c.syncedAt || null,
+    pvp: c.armorySlug ? cleanPvp(c.pvp) : null,
   };
 
   if (!ID_RE.test(out.id)) errors.push('Character is missing an id.');

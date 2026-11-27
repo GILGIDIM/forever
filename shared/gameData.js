@@ -149,3 +149,15 @@ export const rulesetIdFromSlug = (slug) => RULESETS.find((r) => r.armorySlug ===
 // Armory character slug: "Loki" + "Bane" -> "loki-bane".
 export const armorySlug = (forename, surname) =>
   [forename, surname].map((s) => String(s || '').trim().toLowerCase()).filter(Boolean).join('-');
+
+// Classic honor ranks, 1-14 (0 = no rank). The armory reports the number only.
+export const PVP_RANKS = {
+  alliance: ['Private', 'Corporal', 'Sergeant', 'Master Sergeant', 'Sergeant Major', 'Knight',
+    'Knight-Lieutenant', 'Knight-Captain', 'Knight-Champion', 'Lieutenant Commander', 'Commander',
+    'Marshal', 'Field Marshal', 'Grand Marshal'],
+  horde: ['Scout', 'Grunt', 'Sergeant', 'Senior Sergeant', 'First Sergeant', 'Stone Guard',
+    'Blood Guard', 'Legionnaire', 'Centurion', 'Champion', 'Lieutenant General', 'General',
+    'Warlord', 'High Warlord'],
+};
+export const MAX_PVP_RANK = 14;
+export const pvpRankName = (faction, rank) => (rank > 0 ? PVP_RANKS[faction]?.[rank - 1] || `Rank ${rank}` : null);

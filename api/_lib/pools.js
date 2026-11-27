@@ -13,6 +13,7 @@ export function toCharacter(row) {
     level: row.level,
     professions: row.professions || {},
     armorySlug: row.api_name,
+    pvp: row.pvp || null,
     syncedAt: row.synced_at,
   };
 }
@@ -63,11 +64,11 @@ export async function saveCharacters(poolId, characters) {
       await tx`
         INSERT INTO characters
           (id, pool_id, position, forename, surname, faction, race, class, gender, level,
-           professions, api_name, synced_at)
+           professions, api_name, pvp, synced_at)
         VALUES
           (${c.id}, ${poolId}, ${position}, ${c.forename}, ${c.surname}, ${c.faction}, ${c.race},
            ${c.class}, ${c.gender}, ${c.level}, ${tx.json(c.professions)}, ${c.armorySlug},
-           ${c.syncedAt})`;
+           ${c.pvp ? tx.json(c.pvp) : null}, ${c.syncedAt})`;
     }
     await tx`UPDATE pools SET updated_at = now() WHERE id = ${poolId}`;
   });

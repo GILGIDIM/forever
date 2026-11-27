@@ -35,7 +35,11 @@ CREATE TABLE IF NOT EXISTS characters (
   professions JSONB NOT NULL DEFAULT '{}',   -- { "tailoring": 300, "cooking": 75 }
   api_name    TEXT,                          -- armory slug ("loki-bane"); null = manual only
   api_realm   TEXT,                          -- unused: Forever characters have no realm
+  pvp         JSONB,                         -- { "rank": 3, "kills": 120 } from the armory
   synced_at   TIMESTAMPTZ
 );
 
 CREATE INDEX IF NOT EXISTS characters_pool_idx ON characters (pool_id, position);
+
+-- Added November 2026: PvP rank and honorable kills from the armory.
+ALTER TABLE characters ADD COLUMN IF NOT EXISTS pvp JSONB;

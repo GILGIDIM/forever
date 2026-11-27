@@ -9,6 +9,7 @@ Warband planner for World of Warcraft: Forever — **forever.gilgidim.dev**.
 - Drag (or ▲/▼) to order your characters (the top one is your main); **Save changes** stores the current state.
 - Read-only share link (`/u/<your-battletag>`) for your brothers; they sign in to keep their own warbands.
 - **Sync with Battle.net** (runs automatically on sign-in): finds your Forever characters in every region, creates a warband per region + ruleset (Normal, PvP, RP, RP-PvP, Hardcore), and fills in race, class, level and every profession, including secondaries, from the armory. Hand-entered characters with the same name get linked, not duplicated.
+- **Armory view**: click a linked character for an in-game style Character frame (gear with item tooltips, stats, talents, skills, honor rank), read live from the armory by `api/armory.js`. Sync also stores each character's honor rank and honorable kills for the main table.
 - **Find on the armory** in the character editor: paste a name (`Loki Bane`) or an armory link to fill the form, including for characters that aren't yours.
 
 ## Stack

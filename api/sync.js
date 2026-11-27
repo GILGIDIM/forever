@@ -52,6 +52,7 @@ export default handler(['POST'], async (req, res) => {
       ...(keepIdentity ? {} : { forename: s.forename, surname: s.surname, faction: s.faction, race: s.race, class: s.class, gender: s.gender }),
       level: s.level,
       professions: tx.json(s.professions),
+      pvp: tx.json(s.pvp),
       api_name: s.slug,
       synced_at: new Date(),
     });
@@ -75,7 +76,7 @@ export default handler(['POST'], async (req, res) => {
     for (const a of account) {
       if (linked.has(key(a.region, a.slug))) continue;
       const s = snap.get(key(a.region, a.slug));
-      if (!s) { skipped.push({ name: a.name, reason: 'not on the armory yet (log in with them once)' }); continue; }
+      if (!s) { skipped.push({ name: a.name, reason: 'not on the armory yet (characters appear there once they reach level 10)' }); continue; }
       const name = fullName(s);
       if (!s.ruleset) { skipped.push({ name, reason: `the ${s.rulesetName || 'unknown'} ruleset isn't supported yet` }); continue; }
       if (!usable(s)) { skipped.push({ name, reason: "race or class wasn't recognised" }); continue; }

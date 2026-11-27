@@ -4,6 +4,9 @@ import { api } from '../api.js';
 import { newId, timeAgo, poolLabel } from '../format.js';
 import CharacterTable from './CharacterTable.jsx';
 import CharacterEditor, { blankCharacter } from './CharacterEditor.jsx';
+import ArmoryView from './ArmoryView.jsx';
+import { useScene } from './Scene.jsx';
+import { raceScene } from '../assets.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -15,6 +18,12 @@ export default function PoolView({ poolId, onSync, syncing }) {
   const [status, setStatus] = useState(null);   // { tone, text, details }
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(null); // { character, isNew }
+  const [viewing, setViewing] = useState(null); // character open in the armory view
+  const [selectedId, setSelectedId] = useState(null);
+
+  // The backdrop shows the selected character's homeland (the main by default).
+  const selected = chars.find((c) => c.id === selectedId) || chars[0];
+  useScene(raceScene(selected?.race));
 
   const load = useCallback(async () => {
     setError(null);
@@ -40,6 +49,15 @@ export default function PoolView({ poolId, onSync, syncing }) {
   if (!data) return <p className="hint pad">Loading characters…</p>;
 
   const { pool, canEdit } = data;
+
+  // Saved, armory-linked characters open the armory view; anyone else opens
+  // the editor (owners) or is just selected (viewers).
+  const open = (c) => {
+    setSelectedId(c.id);
+    const saved = data.characters.find((x) => x.id === c.id);
+    if (c.armorySlug && saved?.armorySlug === c.armorySlug) setViewing(c);
+    else if (canEdit) setEditing({ character: c, isNew: false });
+  };
 
   const move = (from, to) => {
     if (to < 0 || to >= chars.length) return;
@@ -130,7 +148,7 @@ export default function PoolView({ poolId, onSync, syncing }) {
         </div>
       ) : (
         <CharacterTable characters={chars} canEdit={canEdit} onMove={move}
-          onEdit={(c) => setEditing({ character: c, isNew: false })} />
+          selectedId={selected?.id} onOpen={open} />
       )}
 
       {canEdit && (
@@ -143,6 +161,12 @@ export default function PoolView({ poolId, onSync, syncing }) {
             <button type="button" className="btn ghost" onClick={copyShare}>Copy share link</button>
           )}
         </div>
+      )}
+
+      {viewing && (
+        <ArmoryView key={viewing.id} character={viewing} region={pool.region} ruleset={pool.ruleset} canEdit={canEdit}
+          onEdit={() => { const c = chars.find((x) => x.id === viewing.id) || viewing; setViewing(null); setEditing({ character: c, isNew: false }); }}
+          onClose={() => setViewing(null)} />
       )}
 
       {editing && (
