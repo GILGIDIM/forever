@@ -17,3 +17,19 @@ export function db() {
   }
   return sql;
 }
+
+// Columns added after launch. Every statement is idempotent, so this runs
+// once per warm instance before the first write instead of relying on a
+// manual migration in the Neon console. Keep db/schema.sql in step.
+const UPGRADES = [
+  'ALTER TABLE characters ADD COLUMN IF NOT EXISTS pvp JSONB',
+];
+let upgraded;
+export function ensureSchema() {
+  if (!upgraded) {
+    upgraded = (async () => {
+      for (const statement of UPGRADES) await db().unsafe(statement);
+    })().catch((err) => { upgraded = null; throw err; });
+  }
+  return upgraded;
+}

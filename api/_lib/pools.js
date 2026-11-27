@@ -1,4 +1,4 @@
-import { db } from './db.js';
+import { db, ensureSchema } from './db.js';
 import { HttpError } from './http.js';
 
 export function toCharacter(row) {
@@ -57,6 +57,7 @@ export async function requireOwnedPool(id, user) {
 // Replaces the pool's characters with the given (already validated) list,
 // in order. Runs in one transaction so a failed save changes nothing.
 export async function saveCharacters(poolId, characters) {
+  await ensureSchema();
   const sql = db();
   await sql.begin(async (tx) => {
     await tx`DELETE FROM characters WHERE pool_id = ${poolId}`;

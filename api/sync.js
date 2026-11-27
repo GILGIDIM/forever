@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { handler, send } from './_lib/http.js';
 import { requireUser } from './_lib/session.js';
-import { db } from './_lib/db.js';
+import { db, ensureSchema } from './_lib/db.js';
 import { toPool } from './_lib/pools.js';
 import { accountCharacters, ACCOUNT_REGIONS } from './_lib/blizzard.js';
 import { armoryCharacter, mapLimit } from './_lib/armory.js';
@@ -20,6 +20,7 @@ const lower = (s) => String(s || '').toLowerCase();
 // Hand-entered characters that match nothing are left alone.
 export default handler(['POST'], async (req, res) => {
   const user = await requireUser(req);
+  await ensureSchema();
   const sql = db();
   const skipped = [];
   let signInAgain = !(user.access_token && new Date(user.token_expires_at) > new Date());
