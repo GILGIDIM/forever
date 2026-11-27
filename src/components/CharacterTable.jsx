@@ -92,14 +92,14 @@ export default function CharacterTable({ characters, canEdit, selectedId, onOpen
                 )}
                 <th scope="row" className="col-who">
                   <div className="who">
-                    <Portrait race={c.race} gender={c.gender} classId={c.class} faction={c.faction} level={c.level} />
+                    <Portrait race={c.race} gender={c.gender} classId={c.class} faction={c.faction} />
                     <div className="who-text">
                       <button type="button" className="name-btn" onClick={stop(() => onOpen(c))}
                         aria-current={c.id === selectedId ? 'true' : undefined}>
                         <span className="forename">{c.forename}</span>{c.surname && <span className="surname"> {c.surname}</span>}
                       </button>
                       <span className="who-meta">
-                        <span className="lvl">Level {c.level}</span>
+                        <span className="lvl"><span className="sr-only">Level </span>{c.level}</span>
                         <span>{RACE_BY_ID[c.race]?.name}</span>
                         <span className="class-name">{cls?.name}</span>
                       </span>

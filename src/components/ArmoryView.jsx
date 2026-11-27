@@ -326,11 +326,11 @@ export default function ArmoryView({ character, region, ruleset, canEdit, onEdit
       }}
       style={{ '--class': cls?.color, '--scene': `url("${raceScene(c.race)}")` }}>
       <header className="armory-head">
-        <Portrait race={c.race} gender={c.gender} classId={c.class} faction={c.faction} level={c.level} size={64} />
+        <Portrait race={c.race} gender={c.gender} classId={c.class} faction={c.faction} size={64} />
         <div className="armory-title">
           <h2 id="armory-title"><span className="forename">{c.forename}</span> <span className="surname">{c.surname}</span></h2>
           <p>
-            <span className="lvl">Level {c.level}</span> <span>{raceName}</span> <span className="class-name">{cls?.name}</span>
+            <span className="lvl"><span className="sr-only">Level </span>{c.level}</span> <span>{raceName}</span> <span className="class-name">{cls?.name}</span>
           </p>
           <p className="muted small">
             {REGION_BY_ID[region]?.name} {RULESET_BY_ID[ruleset]?.name}

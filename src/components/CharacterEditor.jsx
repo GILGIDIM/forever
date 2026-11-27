@@ -93,7 +93,7 @@ function ArmoryLookup({ region, ruleset, onFound }) {
             {state.matches.map((m) => (
               <li key={m.slug}>
                 <button type="button" onClick={() => find(m.slug)}>
-                  <Portrait race={m.race} gender={m.gender} classId={m.class} faction={m.faction} level={m.level} size={40} />
+                  <Portrait race={m.race} gender={m.gender} classId={m.class} faction={m.faction} size={40} />
                   <span className="match-name">
                     <span><span className="forename">{m.forename}</span> <span className="surname">{m.surname}</span></span>
                     <span className="muted">
@@ -157,7 +157,7 @@ export default function CharacterEditor({ character, isNew, region, ruleset, onS
     <dialog ref={ref} className="editor frame" onClose={onClose} aria-labelledby="editor-title">
       <form onSubmit={submit} noValidate>
         <header className="editor-head">
-          <Portrait race={c.race} gender={c.gender} classId={c.class} faction={c.faction} level={c.level} size={64} />
+          <Portrait race={c.race} gender={c.gender} classId={c.class} faction={c.faction} size={64} />
           <div>
             <h2 id="editor-title">{isNew ? 'New character' : (c.forename || 'Edit character')}</h2>
             <p className="muted">Drag rows in the list to change who comes first.</p>
