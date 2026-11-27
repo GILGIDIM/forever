@@ -441,7 +441,7 @@ input[type='range'] { accent-color: #d9a733; }
 .match-name .muted { font-size: 0.9rem; }
 
 /* ---------- Armory view: the Character frame ---------- */
-dialog.armory { width: min(1140px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
+dialog.armory { width: min(1020px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
 dialog.armory[open] { display: flex; flex-direction: column; }
 .armory-close-foot { display: none; }
 .armory-head {
@@ -488,16 +488,16 @@ dialog.armory[open] { display: flex; flex-direction: column; }
 .tab-empty { min-height: 200px; display: grid; place-content: center; justify-items: center; gap: 1rem; text-align: center; color: var(--muted); }
 
 /* Paper doll */
-.paperdoll { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 1rem; }
+.paperdoll { display: grid; grid-template-columns: minmax(0, 620px) 300px; justify-content: center; gap: 1.25rem; }
 .doll { display: grid; grid-template-columns: 50px minmax(0, 1fr) 50px; gap: 10px; }
 .slot-col { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
 .slot-row { grid-column: 2; display: flex; justify-content: center; gap: 10px; }
 .stage {
-  position: relative; overflow: hidden; min-height: 470px; border-radius: 4px; background: #050403 center 30% / cover no-repeat;
+  position: relative; overflow: hidden; min-height: 600px; border-radius: 4px; background: #050403 center 30% / cover no-repeat;
   box-shadow: 0 0 0 1px #000, 0 0 0 3px #4a3519, 0 0 0 4px #000, inset 0 0 50px rgba(0, 0, 0, 0.75);
 }
 .model {
-  position: absolute; height: 178%; max-width: none; left: 50%; top: -55%; transform: translateX(-44.4%);
+  position: absolute; height: 140%; max-width: none; left: 50%; top: -29%; transform: translateX(-44.4%);
   filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.7)); user-select: none; pointer-events: none;
   animation: model-in 0.6s ease-out;
 }
@@ -630,7 +630,7 @@ dialog.armory[open] { display: flex; flex-direction: column; }
 
 /* ---------- Narrow screens ---------- */
 @media (max-width: 980px) {
-  .paperdoll { grid-template-columns: 1fr; }
+  .paperdoll { grid-template-columns: minmax(0, 620px); }
 }
 @media (max-width: 860px) {
   th.col-prof, td.skill { display: none; }
@@ -644,6 +644,7 @@ dialog.armory[open] { display: flex; flex-direction: column; }
   .doll { grid-template-columns: 42px minmax(0, 1fr) 42px; gap: 8px; }
   .slot { width: 42px; height: 42px; }
   .stage { min-height: 380px; }
+  .model { height: 178%; top: -55%; }
   /* Phones: the armory view takes the whole screen, header pinned, body scrolls. */
   dialog.armory {
     width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; max-height: 100dvh;
