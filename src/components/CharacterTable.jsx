@@ -29,7 +29,7 @@ function HonorCell({ c }) {
         {name ? <img src={pvpRankIcon(c.faction, c.pvp.rank)} alt="" width={26} height={26} /> : <span className="rank-none" aria-hidden="true" />}
         <span className="honor-text">
           <span className={name ? 'rank-name' : 'muted'}>{name || 'No rank'}</span>
-          <span className="hk"><strong>{c.pvp.kills.toLocaleString('en-GB')}</strong> honorable {c.pvp.kills === 1 ? 'kill' : 'kills'}</span>
+          <span className="hk" title="Honorable kills"><strong>{c.pvp.kills.toLocaleString('en-GB')}</strong> {c.pvp.kills === 1 ? 'HK' : 'HKs'}</span>
         </span>
       </span>
     </td>

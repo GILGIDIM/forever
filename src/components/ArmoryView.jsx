@@ -97,7 +97,7 @@ function TalentTooltip({ talent }) {
   return (
     <>
       <p className="tt-title">{talent.name}</p>
-      <p>Rank {talent.rank}</p>
+      <p>Rank {talent.rank}{talent.maxRank ? `/${talent.maxRank}` : ''}</p>
       {(talent.cost || talent.range) && <p className="tt-split"><span>{talent.cost}</span><span>{talent.range}</span></p>}
       {(talent.cast || talent.cooldown) && talent.cast !== 'Passive' && (
         <p className="tt-split"><span>{talent.cast}</span><span>{talent.cooldown}</span></p>
@@ -216,7 +216,8 @@ function TalentsTab({ profile, onHover }) {
               const show = (e) => onHover({ kind: 'talent', talent: t, anchor: e.currentTarget.getBoundingClientRect() });
               return (
                 <li key={t.id}>
-                  <button type="button" className="talent" aria-label={`${t.name}, rank ${t.rank}`}
+                  <button type="button" className={`talent ${t.maxRank && t.rank >= t.maxRank ? 'maxed' : ''}`}
+                    aria-label={`${t.name}, rank ${t.rank}${t.maxRank ? ` of ${t.maxRank}` : ''}`}
                     onMouseEnter={show} onFocus={show} onMouseLeave={() => onHover(null)} onBlur={() => onHover(null)}>
                     <img src={t.icon} alt="" loading="lazy" />
                     <span className="talent-rank">{t.rank}</span>

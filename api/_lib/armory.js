@@ -8,6 +8,7 @@ import {
   classIdFromName, raceIdFromName, professionIdFromName, rulesetIdFromSlug,
   PROFESSION_CAP, LEVEL_CAP, MAX_PVP_RANK,
 } from '../../shared/gameData.js';
+import { TALENT_MAX_RANK } from '../../shared/talentRanks.js';
 
 const MOCK = process.env.BLIZZARD_MOCK === '1';
 const SITE = 'https://worldofwarcraft.blizzard.com/en-gb/forever';
@@ -148,7 +149,7 @@ function parseSpecs(specs) {
     points: t.spentPoints || 0,
     active: Boolean(t.active),
     talents: (t.talents || []).map((x) => ({
-      id: x.id, name: x.name, icon: x.icon?.url || null, rank: x.rank || 1,
+      id: x.id, name: x.name, icon: x.icon?.url || null, rank: x.rank || 1, maxRank: TALENT_MAX_RANK[x.id] || null,
       description: x.description || '', cast: x.cast || null, cost: x.cost || null,
       range: x.range || null, cooldown: x.cooldown || null,
     })),
