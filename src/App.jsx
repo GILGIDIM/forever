@@ -43,7 +43,7 @@ function Header({ me, onSignOut, go }) {
               <stop offset="0" stopColor="#fff3c4" /><stop offset="0.45" stopColor="#e3b04b" /><stop offset="1" stopColor="#8a5a1c" />
             </linearGradient>
             <radialGradient id="crest-fill" cx="0.5" cy="0.35" r="0.7">
-              <stop offset="0" stopColor="#3b6fd0" /><stop offset="1" stopColor="#0d1f45" />
+              <stop offset="0" stopColor="#d0402f" /><stop offset="1" stopColor="#450d0b" />
             </radialGradient>
           </defs>
           <path d="M16 2.5l11 6v9c0 6-4.6 10.6-11 12.8C9.6 28.1 5 23.5 5 17.5v-9z" fill="url(#crest-fill)" stroke="url(#crest-gold)" strokeWidth="2.2" />
@@ -96,9 +96,18 @@ function Landing({ me }) {
   );
 }
 
-function SyncSummary({ result }) {
+function DismissButton({ onClick }) {
+  return <button type="button" className="status-close" onClick={onClick} aria-label="Dismiss message">✕</button>;
+}
+
+function SyncSummary({ result, onDismiss }) {
   if (result.error) {
-    return <div className="status status-error" role="alert"><p>Sync failed: {result.error.message}</p></div>;
+    return (
+      <div className="status status-error" role="alert">
+        <DismissButton onClick={onDismiss} />
+        <p>Sync failed: {result.error.message}</p>
+      </div>
+    );
   }
   const { added, linked, updated, skipped, signInAgain } = result;
   const parts = [
@@ -108,6 +117,7 @@ function SyncSummary({ result }) {
   ].filter(Boolean);
   return (
     <div className={`status ${skipped.length || signInAgain ? '' : 'status-ok'}`} role="status">
+      <DismissButton onClick={onDismiss} />
       <p>
         {parts.length ? `Synced with Battle.net: ${parts.join(', ')}.` : 'Synced with Battle.net: nothing new found.'}
         {signInAgain && <> Your Battle.net sign-in has expired, so new characters weren't picked up. <a href="/api/auth/login">Sign in again</a>.</>}
@@ -165,7 +175,7 @@ function MyPools({ me, route, go }) {
   if (pools.length === 0 || creating) {
     return (
       <main className="start frame">
-        {syncResult && <SyncSummary result={syncResult} />}
+        {syncResult && <SyncSummary result={syncResult} onDismiss={() => setSyncResult(null)} />}
         <h1>{pools.length === 0 ? 'Where will you be playing?' : 'New warband'}</h1>
         <p className="muted">Each region and ruleset gets its own warband, so you can plan a Hardcore set separately from your PvP characters.</p>
         {pools.length === 0 && (
@@ -184,7 +194,7 @@ function MyPools({ me, route, go }) {
   return (
     <main>
       <PoolTabs pools={pools} activeId={active.id} onPick={(id) => go(`/?warband=${id}`)} onNew={() => setCreating(true)} />
-      {syncResult && <SyncSummary result={syncResult} />}
+      {syncResult && <SyncSummary result={syncResult} onDismiss={() => setSyncResult(null)} />}
       <PoolView key={`${active.id}/${syncCount}`} poolId={active.id} onSync={sync} syncing={syncing} />
     </main>
   );

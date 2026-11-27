@@ -25,6 +25,15 @@ export default function PoolView({ poolId, onSync, syncing }) {
   const selected = chars.find((c) => c.id === selectedId) || chars[0];
   useScene(raceScene(selected?.race));
 
+  // Clicking anywhere outside a character row clears the selection glow
+  // (only while no dialog is open, so closing one keeps the glow).
+  useEffect(() => {
+    if (selectedId == null || viewing || editing) return undefined;
+    const clear = (e) => { if (!e.target.closest?.('.card-row')) setSelectedId(null); };
+    document.addEventListener('click', clear);
+    return () => document.removeEventListener('click', clear);
+  }, [selectedId, viewing, editing]);
+
   const load = useCallback(async () => {
     setError(null);
     try {
@@ -133,6 +142,7 @@ export default function PoolView({ poolId, onSync, syncing }) {
 
       {status && (
         <div className={`status status-${status.tone}`} role={status.tone === 'error' ? 'alert' : 'status'}>
+          <button type="button" className="status-close" onClick={() => setStatus(null)} aria-label="Dismiss message">✕</button>
           <p>{status.text}</p>
           {status.details?.length > 0 && <ul>{status.details.map((d) => <li key={d}>{d}</li>)}</ul>}
         </div>
@@ -148,7 +158,7 @@ export default function PoolView({ poolId, onSync, syncing }) {
         </div>
       ) : (
         <CharacterTable characters={chars} canEdit={canEdit} onMove={move}
-          selectedId={selected?.id} onOpen={open} />
+          selectedId={selectedId} onOpen={open} />
       )}
 
       {canEdit && (
