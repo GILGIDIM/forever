@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PROFESSIONS, CLASS_BY_ID, RACE_BY_ID, LEVEL_CAP, PROFESSION_CAP, pvpRankName } from '../../shared/gameData.js';
+import { PROFESSIONS, CLASS_BY_ID, RACE_BY_ID, LEVEL_CAP, pvpRankName } from '../../shared/gameData.js';
 import { skillRag, levelRag } from '../format.js';
 import { pvpRankIcon } from '../assets.js';
 import Portrait from './Portrait.jsx';
@@ -14,7 +14,7 @@ function SkillCell({ value, prof, divider }) {
     <td className={`skill ${divider ? 'divider' : ''}`}
       aria-label={learned ? `${prof.name} ${value}` : `${prof.name} not learned`}>
       {learned ? (
-        <span className={`skill-pip ${skillRag(value)}`} style={{ '--fill': `${(value / PROFESSION_CAP) * 100}%` }}>{value}</span>
+        <span className={`skill-pip ${skillRag(value)}`}>{value}</span>
       ) : <span className="skill-none" aria-hidden="true">·</span>}
     </td>
   );
@@ -29,7 +29,7 @@ function HonorCell({ c }) {
         {name ? <img src={pvpRankIcon(c.faction, c.pvp.rank)} alt="" width={26} height={26} /> : <span className="rank-none" aria-hidden="true" />}
         <span className="honor-text">
           <span className={name ? 'rank-name' : 'muted'}>{name || 'No rank'}</span>
-          <span className="hk">{c.pvp.kills.toLocaleString('en-GB')} HK</span>
+          <span className="hk"><strong>{c.pvp.kills.toLocaleString('en-GB')}</strong> honorable {c.pvp.kills === 1 ? 'kill' : 'kills'}</span>
         </span>
       </span>
     </td>
@@ -119,7 +119,6 @@ export default function CharacterTable({ characters, canEdit, selectedId, onOpen
                   <div className={`xp-bar ${levelRag(c.level)}`} role="meter" aria-valuemin={1} aria-valuemax={LEVEL_CAP}
                     aria-valuenow={c.level} aria-label={`Level ${c.level} of ${LEVEL_CAP}`}>
                     <span className="xp-fill" style={{ width: `${(c.level / LEVEL_CAP) * 100}%` }} />
-                    <span className="xp-text">{c.level}</span>
                   </div>
                 </td>
                 <HonorCell c={c} />

@@ -315,22 +315,17 @@ th.col-who { text-align: left; font-weight: 400; padding: 0.5rem 0.75rem 0.5rem 
 .chip { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.85rem; padding: 0.1rem 0.4rem 0.1rem 0.15rem; border-radius: var(--radius-s); background: rgba(0, 0, 0, 0.45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
 .chip.rag-r { color: #ff9d8d; } .chip.rag-a { color: #ffd77a; } .chip.rag-g { color: #8ff09a; }
 
-/* Level: an XP bar with ticks */
+/* Level: a smooth progress bar toward the cap */
 .col-level { width: 7.5rem; padding: 0 0.6rem !important; }
 .xp-bar {
-  position: relative; height: 16px; border-radius: 3px; overflow: hidden; background: #0a0806;
+  height: 10px; border-radius: 999px; overflow: hidden; background: #0a0806;
   box-shadow: inset 0 0 0 1px #000, 0 0 0 1px #5e4524, inset 0 2px 4px rgba(0, 0, 0, 0.8);
 }
 .xp-fill {
-  display: block; height: 100%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 50%, rgba(0, 0, 0, 0.25)), var(--bar);
+  display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 55%, rgba(0, 0, 0, 0.2)), var(--bar);
   box-shadow: 0 0 8px var(--bar);
 }
-.xp-bar::after { /* the segment ticks of the in-game XP bar */
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0, 0, 0, 0.55) calc(10% - 1px) 10%);
-}
-.xp-text { position: absolute; inset: 0; display: grid; place-items: center; font: 600 0.78rem/1 var(--ui); color: #fff; text-shadow: 0 1px 1px #000, 0 0 3px #000; }
 .xp-bar.rag-r { --bar: #b0412f; }
 .xp-bar.rag-a { --bar: #c08a1e; }
 .xp-bar.rag-g { --bar: #3e9b4d; }
@@ -340,10 +335,11 @@ th.col-who { text-align: left; font-weight: 400; padding: 0.5rem 0.75rem 0.5rem 
 .honor-cell { display: flex; align-items: center; gap: 0.5rem; }
 .honor-cell img { border-radius: 4px; box-shadow: 0 0 0 1px #000, 0 0 0 2px #6b5028; flex: none; }
 .rank-none { width: 26px; height: 26px; flex: none; border-radius: 4px; background: rgba(0, 0, 0, 0.45); box-shadow: inset 0 0 0 1px #3d2e1b; }
-.honor-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
-.rank-name { font: 0.92rem var(--display); color: #f0e2bf; white-space: nowrap; }
-.honor-text .muted { font-size: 0.88rem; }
-.hk { font-size: 0.8rem; color: #b8a98a; }
+.honor-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.rank-name { font: 0.95rem var(--display); color: #f0e2bf; white-space: nowrap; }
+.honor-text .muted { font: 0.95rem var(--display); }
+.hk { font-size: 0.88rem; color: #e6d6b0; white-space: nowrap; }
+.hk strong { color: #fff; font-weight: 700; }
 
 /* Profession columns */
 th.col-prof { text-align: center !important; width: 3.5rem; padding: 0.4rem 0.15rem 0 !important; }
@@ -351,15 +347,16 @@ th.col-prof .prof-count { display: block; font: 0.85rem var(--ui); color: var(--
 .prof-icon { border-radius: var(--radius-s); border: 1px solid #000; box-shadow: 0 0 0 1px #6b5028; display: inline-block; vertical-align: middle; }
 .prof-icon-text { display: inline-grid; place-items: center; font-size: 0.68rem; background: var(--leather-2); color: var(--text); }
 td.skill { text-align: center; font-variant-numeric: tabular-nums; height: 4rem; }
+/* RAG-coloured box per skill, as in the original sheet */
 .skill-pip {
-  display: inline-block; min-width: 2.6rem; padding: 0.14rem 0.35rem 0.26rem; border-radius: 3px; font-weight: 700; font-size: 0.95rem;
-  color: var(--rag); text-shadow: 0 1px 1px #000;
-  background: linear-gradient(var(--rag), var(--rag)) left bottom / var(--fill) 3px no-repeat, rgba(0, 0, 0, 0.5);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 0 0 1px #000;
+  display: inline-block; min-width: 2.8rem; padding: 0.22rem 0.35rem; border-radius: 4px; font-weight: 700; font-size: 0.95rem;
+  color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 60%), var(--rag);
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(255, 255, 255, 0.15);
 }
-.skill-pip.rag-r { --rag: var(--rag-r); }
-.skill-pip.rag-a { --rag: var(--rag-a); }
-.skill-pip.rag-g { --rag: var(--rag-g); }
+.skill-pip.rag-r { --rag: #9e3a2c; }
+.skill-pip.rag-a { --rag: #a87b22; }
+.skill-pip.rag-g { --rag: #3b8447; }
 .skill-none { color: #5a4a35; }
 .divider { border-left: 1px solid rgba(160, 120, 60, 0.35); }
 th.secondary .prof-icon { opacity: 0.85; }
@@ -394,7 +391,7 @@ dialog.frame[open] { animation: frame-in 0.22s ease-out; }
 @keyframes frame-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
 
 dialog.editor { width: min(740px, calc(100vw - 32px)); }
-dialog.editor form { padding: 1.25rem 1.5rem; max-height: calc(100vh - 48px); overflow-y: auto; }
+dialog.editor form { padding: 1.25rem 1.5rem; max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow-y: auto; }
 .editor-head { display: flex; align-items: center; gap: 1.1rem; margin-bottom: 0.5rem; }
 .editor-head h2 { font: 1.7rem var(--display); margin: 0; font-weight: 400; color: var(--gold); text-shadow: 0 2px 2px #000; }
 .editor-head p { margin: 0.15rem 0 0; }
@@ -444,8 +441,9 @@ input[type='range'] { accent-color: #d9a733; }
 .match-name .muted { font-size: 0.9rem; }
 
 /* ---------- Armory view: the Character frame ---------- */
-dialog.armory { width: min(1140px, calc(100vw - 24px)); max-height: calc(100vh - 24px); }
+dialog.armory { width: min(1140px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
 dialog.armory[open] { display: flex; flex-direction: column; }
+.armory-close-foot { display: none; }
 .armory-head {
   display: flex; align-items: center; gap: 1.1rem; padding: 0.9rem 1.1rem 0.9rem 1.3rem; border-radius: 3px 3px 0 0;
   background:
@@ -646,6 +644,16 @@ dialog.armory[open] { display: flex; flex-direction: column; }
   .doll { grid-template-columns: 42px minmax(0, 1fr) 42px; gap: 8px; }
   .slot { width: 42px; height: 42px; }
   .stage { min-height: 380px; }
+  /* Phones: the armory view takes the whole screen, header pinned, body scrolls. */
+  dialog.armory {
+    width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; max-height: 100dvh;
+    margin: 0; inset: 0; border-width: 0; border-radius: 0;
+  }
+  dialog.armory::before { display: none; }
+  .armory-head { border-radius: 0; }
+  .armory-body { min-height: 0; }
+  .armory-foot { padding-bottom: calc(0.8rem + env(safe-area-inset-bottom)); }
+  .armory-close-foot { display: inline-flex; margin-left: auto; }
   .armory-head { flex-wrap: wrap; padding: 0.8rem 3.2rem 0.8rem 0.8rem; position: relative; }
   .armory-head .close-x { position: absolute; top: 0.7rem; right: 0.7rem; }
   .armory-rank { order: 3; margin-left: 0; }

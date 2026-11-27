@@ -317,6 +317,12 @@ export default function ArmoryView({ character, region, ruleset, canEdit, onEdit
 
   return (
     <dialog ref={ref} className="armory frame" onClose={onClose} aria-labelledby="armory-title"
+      onClick={(e) => {
+        // A click on the backdrop lands on the dialog itself, outside its box.
+        if (e.target !== ref.current) return;
+        const r = ref.current.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) ref.current.close();
+      }}
       style={{ '--class': cls?.color, '--scene': `url("${raceScene(c.race)}")` }}>
       <header className="armory-head">
         <Portrait race={c.race} gender={c.gender} classId={c.class} faction={c.faction} level={c.level} size={64} />
@@ -372,6 +378,7 @@ export default function ArmoryView({ character, region, ruleset, canEdit, onEdit
           <a className="btn ghost small" href={profile.armoryUrl} target="_blank" rel="noreferrer">Open on the armory ↗</a>
         )}
         {canEdit && <button type="button" className="btn small" onClick={onEdit}>Edit details</button>}
+        <button type="button" className="btn ghost small armory-close-foot" onClick={() => ref.current.close()}>Close</button>
       </footer>
 
       {hover && (
