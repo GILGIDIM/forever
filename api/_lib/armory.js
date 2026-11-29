@@ -9,6 +9,7 @@ import {
   PROFESSION_CAP, LEVEL_CAP, MAX_PVP_RANK,
 } from '../../shared/gameData.js';
 import { TALENT_MAX_RANK } from '../../shared/talentRanks.js';
+import { itemSpells } from './blizzard.js';
 
 const MOCK = process.env.BLIZZARD_MOCK === '1';
 const SITE = 'https://worldofwarcraft.blizzard.com/en-gb/forever';
@@ -168,6 +169,11 @@ function parseSkills(profs) {
   return [...list(profs?.primaries, 'primary'), ...list(profs?.secondaries, 'secondary')];
 }
 
+// The page's gear has no equip/use effects; add them from the Game Data API.
+function withItemSpells(region, gear) {
+  return mapLimit(gear, 6, async (item) => ({ ...item, spells: await itemSpells(region, item.itemId) }));
+}
+
 // Everything the armory page shows, trimmed to what the armory view renders.
 export async function armoryProfile(region, slug) {
   if (MOCK) return mockProfile(region, slug);
@@ -185,7 +191,7 @@ export async function armoryProfile(region, slug) {
       foreground: c.render?.foreground?.url || c.media?.['main-raw']?.url || c.render?.foregroundFallback?.url || null,
     },
     pvp: parsePvp(c.pvp),
-    gear: Object.values(c.gear || {}).filter((g) => g?.slot?.type).map(parseItem),
+    gear: await withItemSpells(region, Object.values(c.gear || {}).filter((g) => g?.slot?.type).map(parseItem)),
     showRanged: c.showRangedSlot !== false,
     power,
     stats: parseStats(c.stats),
@@ -239,6 +245,7 @@ function mockProfile(region, slug) {
       weapon: { damage: '35 - 53 Damage', speed: 'Speed 2.90', dps: '(15.2 damage per second)' },
       stats: [{ text: '+7 Intellect', equip: false }], enchants: ['Intellect +5'],
       durability: 'Durability 81 / 90', requirements: [], sellPrice: 3604,
+      spells: ['Equip: Increases damage and healing done by magical spells and effects by up to 18.'],
     }],
     showRanged: true,
     power: 'MANA',

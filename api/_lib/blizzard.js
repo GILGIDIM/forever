@@ -38,6 +38,56 @@ export async function accountCharacters(region, userToken) {
     .map((c) => ({ region, slug: slugFor(c), name: [c.name, c.surname].filter(Boolean).join(' ') }));
 }
 
+// --- game data (app token) ----------------------------------------------------
+
+// Client-credentials token for the Game Data API, reused until shortly before
+// it expires. Kept per warm function instance.
+let appToken = null;
+async function getAppToken() {
+  if (appToken && appToken.expires > Date.now()) return appToken.value;
+  const { BLIZZARD_CLIENT_ID: id, BLIZZARD_CLIENT_SECRET: secret } = process.env;
+  if (!id || !secret) return null;
+  const res = await fetch(`${OAUTH_HOST}/token`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString('base64')}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({ grant_type: 'client_credentials' }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  appToken = { value: data.access_token, expires: Date.now() + Math.max(0, (data.expires_in || 0) - 300) * 1000 };
+  return appToken.value;
+}
+
+// Item data is static, so each item's effects are fetched once per instance.
+const itemSpellCache = new Map();
+
+// An item's "Equip:" / "Use:" / "Chance on hit:" lines, e.g.
+// ["Equip: Increases damage and healing done by magical spells and effects by up to 18."].
+// The armory page leaves these out, so they come from the Game Data API
+// (static-forever-<region>). Empty on any failure: the tooltip just goes without.
+export async function itemSpells(region, itemId) {
+  if (MOCK || !itemId) return [];
+  const key = `${region}:${itemId}`;
+  if (itemSpellCache.has(key)) return itemSpellCache.get(key);
+  try {
+    const token = await getAppToken();
+    if (!token) return [];
+    const url = `https://${region}.api.blizzard.com/data/wow/item/${itemId}?namespace=static-forever-${region}&locale=en_GB`;
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8_000) });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const spells = (data.preview_item?.spells || []).map((s) => s.description).filter(Boolean);
+    itemSpellCache.set(key, spells);
+    return spells;
+  } catch {
+    return [];
+  }
+}
+
 // --- mock data for local development (BLIZZARD_MOCK=1) ------------------------
 
 function mockAccount(region) {

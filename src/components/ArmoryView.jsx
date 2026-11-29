@@ -88,6 +88,7 @@ function ItemTooltip({ item }) {
       {item.durability && <p>{item.durability}</p>}
       {item.requirements.map((r) => <p key={r}>{r}</p>)}
       {item.stats.filter((s) => s.equip).map((s) => <p key={s.text} className="tt-green">Equip: {s.text}</p>)}
+      {(item.spells || []).map((s) => <p key={s} className="tt-green">{s}</p>)}
       {item.sellPrice > 0 && <p className="tt-sell">Sell Price: <Money copper={item.sellPrice} /></p>}
     </>
   );
