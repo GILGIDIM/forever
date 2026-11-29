@@ -111,7 +111,6 @@ function parseItem(g) {
     } : null,
     stats: (g.stats || []).filter((x) => !x.is_negated).map((x) => ({
       text: x.display?.display_string || `+${x.value} ${x.type?.name}`,
-      equip: Boolean(x.is_equip_bonus),
     })),
     enchants: (g.enchantments || []).map((e) => String(e.display_string || '').replace(/^Enchanted:\s*/, '')).filter(Boolean),
     durability: text(g.durability),
@@ -243,7 +242,7 @@ function mockProfile(region, slug) {
       icon: 'https://render.worldofwarcraft.com/forever-eu/icons/56/135141.jpg',
       binding: 'Binds when picked up', inventoryType: 'Two-Hand', subclass: 'Staff', armor: null,
       weapon: { damage: '35 - 53 Damage', speed: 'Speed 2.90', dps: '(15.2 damage per second)' },
-      stats: [{ text: '+7 Intellect', equip: false }], enchants: ['Intellect +5'],
+      stats: [{ text: '+7 Intellect' }], enchants: ['Intellect +5'],
       durability: 'Durability 81 / 90', requirements: [], sellPrice: 3604,
       spells: ['Equip: Increases damage and healing done by magical spells and effects by up to 18.'],
     }],

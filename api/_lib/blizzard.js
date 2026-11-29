@@ -56,7 +56,10 @@ async function getAppToken() {
     body: new URLSearchParams({ grant_type: 'client_credentials' }),
     signal: AbortSignal.timeout(10_000),
   });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    console.warn(`itemSpells: app token request -> ${res.status}`);
+    return null;
+  }
   const data = await res.json();
   appToken = { value: data.access_token, expires: Date.now() + Math.max(0, (data.expires_in || 0) - 300) * 1000 };
   return appToken.value;
@@ -75,18 +78,31 @@ export async function itemSpells(region, itemId) {
   if (itemSpellCache.has(key)) return itemSpellCache.get(key);
   try {
     const token = await getAppToken();
-    if (!token) return [];
-    const url = `https://${region}.api.blizzard.com/data/wow/item/${itemId}?namespace=static-forever-${region}&locale=en_GB`;
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8_000) });
-    if (!res.ok) return [];
-    const data = await res.json();
-    const spells = (data.preview_item?.spells || []).map((s) => s.description).filter(Boolean);
-    itemSpellCache.set(key, spells);
-    return spells;
-  } catch {
+    if (!token) {
+      console.warn('itemSpells: no app token (check BLIZZARD_CLIENT_ID/SECRET)');
+      return [];
+    }
+    // Forever's own namespace isn't confirmed to be public; Classic Era shares its items.
+    for (const ns of ITEM_NAMESPACES) {
+      const url = `https://${region}.api.blizzard.com/data/wow/item/${itemId}?namespace=${ns}-${region}&locale=en_GB`;
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8_000) });
+      if (!res.ok) {
+        console.warn(`itemSpells: ${ns}-${region} item ${itemId} -> ${res.status}`);
+        continue;
+      }
+      const data = await res.json();
+      const spells = (data.preview_item?.spells || []).map((s) => s.description).filter(Boolean);
+      itemSpellCache.set(key, spells);
+      return spells;
+    }
+    return [];
+  } catch (err) {
+    console.warn(`itemSpells: item ${itemId} failed: ${err.message}`);
     return [];
   }
 }
+
+const ITEM_NAMESPACES = ['static-forever', 'static-classic1x', 'static-classic'];
 
 // --- mock data for local development (BLIZZARD_MOCK=1) ------------------------
 
