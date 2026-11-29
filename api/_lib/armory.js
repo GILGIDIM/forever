@@ -9,7 +9,7 @@ import {
   PROFESSION_CAP, LEVEL_CAP, MAX_PVP_RANK,
 } from '../../shared/gameData.js';
 import { TALENT_MAX_RANK } from '../../shared/talentRanks.js';
-import { itemSpells } from './blizzard.js';
+import { itemSpells } from './itemEffects.js';
 
 const MOCK = process.env.BLIZZARD_MOCK === '1';
 const SITE = 'https://worldofwarcraft.blizzard.com/en-gb/forever';

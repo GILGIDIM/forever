@@ -127,6 +127,7 @@ button, input { font: inherit; color: inherit; }
 .site-user { display: flex; align-items: center; gap: 0.75rem; }
 .battletag { color: #d8cbaa; font-family: var(--display); letter-spacing: 0.04em; text-shadow: 0 1px 2px #000; }
 .site-foot { text-align: center; color: rgba(214, 200, 170, 0.6); font-size: 0.8rem; padding: 2rem 16px; text-shadow: 0 1px 2px #000; }
+.site-version { margin-top: 0.25rem; font-size: 0.7rem; opacity: 0.7; font-variant-numeric: tabular-nums; }
 
 /* ---------- Buttons: the red in-game button ---------- */
 .btn {

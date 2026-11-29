@@ -246,6 +246,9 @@ export default function App() {
         {body}
         <footer className="site-foot">
           <p>Fan-made planner. World of Warcraft and Blizzard are trademarks of Blizzard Entertainment.</p>
+          <p className="site-version">
+            v{__BUILD__.version}{__BUILD__.commit && ` · ${__BUILD__.commit}`} · built {new Date(__BUILD__.builtAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+          </p>
         </footer>
       </div>
     </SceneProvider>
