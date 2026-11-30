@@ -235,6 +235,34 @@ button, input { font: inherit; color: inherit; }
 .tab-count { color: var(--muted); font-size: 0.85em; margin-left: 0.3rem; font-family: var(--ui); }
 .tab-new { color: var(--gold); }
 
+/* Whose warband, under the ruleset tabs: My Warband / Trigg's Warband / + Guest */
+.warband-tabs {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem;
+  padding: 0.45rem 0.5rem; border-top: 1px solid #d6a654;
+  background: linear-gradient(180deg, rgba(44, 29, 15, 0.92), rgba(20, 14, 8, 0.85));
+  box-shadow: inset 0 1px 0 rgba(255, 230, 170, 0.18), 0 4px 10px rgba(0, 0, 0, 0.45);
+  border-radius: 0 0 var(--radius-m) var(--radius-m);
+}
+.subtab {
+  cursor: pointer; padding: 0.3rem 0.85rem; border-radius: 999px; border: 1px solid #000;
+  font: 0.95rem var(--display); color: #cdbb94;
+  background: linear-gradient(180deg, rgba(40, 27, 15, 0.95), rgba(18, 12, 7, 0.95));
+  box-shadow: inset 0 0 0 1px #5e4524;
+}
+.subtab:hover { color: var(--gold-soft); box-shadow: inset 0 0 0 1px var(--bronze-hi); }
+.subtab.on {
+  color: var(--gold);
+  background: linear-gradient(180deg, #6d4521 0%, #4a2d13 50%, #2e1c0b 100%);
+  box-shadow: inset 0 0 0 1px #f1c75b, 0 0 8px rgba(255, 190, 70, 0.45);
+}
+.subtab.guest::before { content: ''; display: inline-block; width: 0.45em; height: 0.45em; margin-right: 0.45em; vertical-align: 0.12em; border-radius: 50%; background: #8fb0f0; box-shadow: 0 0 5px rgba(120, 160, 255, 0.8); }
+.subtab-new { color: var(--gold); border-style: dashed; border-color: #6b5028; box-shadow: none; background: transparent; }
+.guest-new { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.guest-new input { width: 14rem; max-width: 100%; padding: 0.3rem 0.6rem; }
+.guest-new-error { flex-basis: 100%; color: #ff9c8c; font-size: 0.9rem; }
+.guest-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.guest-actions input { width: 12rem; max-width: 100%; padding: 0.3rem 0.6rem; }
+
 /* ---------- Toolbar ---------- */
 .toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin: 1.5rem 0 1rem; padding: 0 0.25rem; }
 .toolbar h1 { font: 2rem/1.1 var(--display); margin: 0; font-weight: 400; color: var(--gold); text-shadow: 0 2px 3px #000, 0 0 14px rgba(0, 0, 0, 0.8); }

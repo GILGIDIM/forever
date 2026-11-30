@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MAX_CHARACTERS_PER_POOL } from '../../shared/gameData.js';
 import { api } from '../api.js';
-import { newId, timeAgo, poolLabel } from '../format.js';
+import { newId, timeAgo, poolLabel, warbandName, warbandOwner } from '../format.js';
 import CharacterTable from './CharacterTable.jsx';
 import CharacterEditor, { blankCharacter } from './CharacterEditor.jsx';
 import ArmoryView from './ArmoryView.jsx';
@@ -10,11 +10,34 @@ import { raceScene } from '../assets.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-// onSync is only passed on your own warbands page; it syncs every warband.
-export default function PoolView({ poolId, onSync, syncing }) {
-  const [data, setData] = useState(null);       // last saved server state
-  const [chars, setChars] = useState([]);       // working copy
-  const [error, setError] = useState(null);
+// Rename / delete controls for a guest warband.
+function GuestControls({ pool, busy, onRename, onDelete }) {
+  const [name, setName] = useState(null); // non-null while renaming
+  if (name == null) {
+    return (
+      <div className="guest-actions">
+        <button type="button" className="btn ghost small" disabled={busy} onClick={() => setName(pool.guestName)}>Rename</button>
+        <button type="button" className="btn ghost small danger" disabled={busy} onClick={onDelete}>Delete guest warband</button>
+      </div>
+    );
+  }
+  return (
+    <form className="guest-actions" onSubmit={async (e) => { e.preventDefault(); if (await onRename(name)) setName(null); }}>
+      <input type="text" value={name} maxLength={24} autoFocus aria-label="Guest name"
+        onChange={(e) => setName(e.target.value)} />
+      <button type="submit" className="btn small" disabled={busy || !name.trim()}>Rename</button>
+      <button type="button" className="btn ghost small" onClick={() => setName(null)}>Cancel</button>
+    </form>
+  );
+}
+
+// One warband, from data the page already loaded (no fetch on tab switch).
+// warband = { pool, characters, canEdit }; onUpdate gets the saved version
+// back so the page's copy stays current. onSync is only passed on your own
+// warbands page; it syncs every warband. onDeleted is for guest warbands.
+export default function PoolView({ warband, mine, onUpdate, onDeleted, onSync, syncing }) {
+  const data = warband;                         // last saved server state
+  const [chars, setChars] = useState(warband.characters); // working copy
   const [status, setStatus] = useState(null);   // { tone, text, details }
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(null); // { character, isNew }
@@ -34,18 +57,7 @@ export default function PoolView({ poolId, onSync, syncing }) {
     return () => document.removeEventListener('click', clear);
   }, [selectedId, viewing, editing]);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const d = await api.pool(poolId);
-      setData(d);
-      setChars(d.characters);
-    } catch (e) { setError(e); }
-  }, [poolId]);
-
-  useEffect(() => { setData(null); load(); }, [load]);
-
-  const dirty = data ? !same(chars, data.characters) : false;
+  const dirty = !same(chars, data.characters);
 
   useEffect(() => {
     if (!dirty) return undefined;
@@ -53,9 +65,6 @@ export default function PoolView({ poolId, onSync, syncing }) {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
-
-  if (error) return <div className="notice"><p>{error.message}</p></div>;
-  if (!data) return <p className="hint pad">Loading characters…</p>;
 
   const { pool, canEdit } = data;
 
@@ -87,7 +96,7 @@ export default function PoolView({ poolId, onSync, syncing }) {
     setBusy(true); setStatus(null);
     try {
       const d = await api.savePool(pool.id, chars);
-      setData(d); setChars(d.characters);
+      onUpdate(d); setChars(d.characters);
       setStatus({ tone: 'ok', text: 'Saved.' });
     } catch (e) {
       setStatus({ tone: 'error', text: e.message, details: e.details });
@@ -98,11 +107,33 @@ export default function PoolView({ poolId, onSync, syncing }) {
     setBusy(true);
     try {
       const d = await api.setVisibility(pool.id, !pool.isPublic);
-      setData((prev) => ({ ...prev, pool: d.pool }));
+      onUpdate({ ...data, pool: d.pool });
     } catch (e) { setStatus({ tone: 'error', text: e.message }); } finally { setBusy(false); }
   };
 
-  const shareUrl = `${window.location.origin}/u/${pool.owner.handle}`;
+  const rename = async (name) => {
+    setBusy(true); setStatus(null);
+    try {
+      const d = await api.renameGuest(pool.id, name);
+      onUpdate({ ...data, pool: d.pool });
+      return true;
+    } catch (e) {
+      setStatus({ tone: 'error', text: e.message });
+      return false;
+    } finally { setBusy(false); }
+  };
+
+  const deleteGuest = async () => {
+    if (!window.confirm(`Delete ${warbandName(pool, mine)} and its ${data.characters.length} characters? This can't be undone.`)) return;
+    setBusy(true); setStatus(null);
+    try {
+      await api.deletePool(pool.id);
+      onDeleted();
+    } catch (e) { setStatus({ tone: 'error', text: e.message }); setBusy(false); }
+  };
+
+  // Links straight to this warband's tab on the share page.
+  const shareUrl = `${window.location.origin}/u/${pool.owner.handle}?warband=${pool.id}`;
   const copyShare = async () => {
     try { await navigator.clipboard.writeText(shareUrl); setStatus({ tone: 'ok', text: 'Share link copied.' }); }
     catch { setStatus({ tone: 'info', text: shareUrl }); }
@@ -114,7 +145,7 @@ export default function PoolView({ poolId, onSync, syncing }) {
     <section className="pool" aria-label={`${poolLabel(pool)} characters`}>
       <div className="toolbar">
         <div className="toolbar-title">
-          <h1>{canEdit ? 'Your characters' : `${pool.owner.battletag.split('#')[0]}'s characters`}</h1>
+          <h1>{warbandOwner(pool, mine)} characters</h1>
           <p className="muted">
             {poolLabel(pool)}, {chars.length} {chars.length === 1 ? 'character' : 'characters'}
             {lastSynced ? `, synced ${timeAgo(lastSynced)}` : ''}
@@ -170,6 +201,7 @@ export default function PoolView({ poolId, onSync, syncing }) {
           {pool.isPublic && (
             <button type="button" className="btn ghost" onClick={copyShare}>Copy share link</button>
           )}
+          {pool.guestName && <GuestControls pool={pool} busy={busy} onRename={rename} onDelete={deleteGuest} />}
         </div>
       )}
 

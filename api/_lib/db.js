@@ -23,6 +23,12 @@ export function db() {
 // manual migration in the Neon console. Keep db/schema.sql in step.
 const UPGRADES = [
   'ALTER TABLE characters ADD COLUMN IF NOT EXISTS pvp JSONB',
+  // Guest warbands: a named warband tracking someone else's characters, kept
+  // beside your own one per region + ruleset (guest_name null = your own).
+  'ALTER TABLE pools ADD COLUMN IF NOT EXISTS guest_name TEXT',
+  'ALTER TABLE pools DROP CONSTRAINT IF EXISTS pools_user_id_region_ruleset_key',
+  'CREATE UNIQUE INDEX IF NOT EXISTS pools_own_idx ON pools (user_id, region, ruleset) WHERE guest_name IS NULL',
+  'CREATE UNIQUE INDEX IF NOT EXISTS pools_guest_idx ON pools (user_id, region, ruleset, lower(guest_name)) WHERE guest_name IS NOT NULL',
 ];
 let upgraded;
 export function ensureSchema() {

@@ -24,8 +24,39 @@ export function toPool(row) {
     region: row.region,
     ruleset: row.ruleset,
     isPublic: row.is_public,
+    guestName: row.guest_name ?? null, // null = the owner's own warband
     updatedAt: row.updated_at,
   };
+}
+
+export const MAX_GUEST_NAME_LENGTH = 24;
+
+// A guest warband's name ("Trigg"): trimmed, single-spaced, 1-24 characters.
+export function cleanGuestName(value) {
+  const name = String(value ?? '').trim().replace(/\s+/g, ' ');
+  if (!name) throw new HttpError(400, 'Give the guest warband a name.');
+  if (name.length > MAX_GUEST_NAME_LENGTH) throw new HttpError(400, `Keep the name to ${MAX_GUEST_NAME_LENGTH} characters.`);
+  if (/[<>{}\\]/.test(name)) throw new HttpError(400, 'Use letters, numbers and spaces in the name.');
+  return name;
+}
+
+// Every warband of one owner with its characters, in one round trip, so the
+// browser can switch tabs without fetching. Non-owners only get public ones.
+export async function listWarbands(ownerId, isOwner) {
+  await ensureSchema();
+  const sql = db();
+  const [owner] = await sql`SELECT battletag, handle FROM users WHERE id = ${ownerId}`;
+  const rows = await sql`
+    SELECT * FROM pools WHERE user_id = ${ownerId} AND (is_public OR ${isOwner})
+    ORDER BY created_at, id`;
+  const chars = rows.length
+    ? await sql`SELECT * FROM characters WHERE pool_id IN ${sql(rows.map((r) => r.id))} ORDER BY position`
+    : [];
+  return rows.map((r) => ({
+    pool: { ...toPool(r), owner: { battletag: owner.battletag, handle: owner.handle } },
+    characters: chars.filter((c) => c.pool_id === r.id).map(toCharacter),
+    canEdit: isOwner,
+  }));
 }
 
 // Loads a pool the viewer may see. Owners see everything; anyone else only

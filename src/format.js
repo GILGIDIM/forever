@@ -2,6 +2,18 @@ import { REGION_BY_ID, RULESET_BY_ID, PROFESSION_CAP, LEVEL_CAP } from '../share
 
 export const poolLabel = (p) => `${REGION_BY_ID[p.region]?.name ?? p.region} ${RULESET_BY_ID[p.ruleset]?.name ?? p.ruleset}`;
 
+// "Trigg" -> "Trigg's", "James" -> "James'".
+export const possessive = (name) => (/s$/i.test(name) ? `${name}'` : `${name}'s`);
+
+export const ownerName = (pool) => pool.owner.battletag.split('#')[0];
+
+// Whose characters a warband holds: "Trigg's" for a guest warband, "Your" for
+// your own, "Gilgidim's" for someone else's own.
+export const warbandOwner = (pool, mine) => (pool.guestName ? possessive(pool.guestName) : mine ? 'Your' : possessive(ownerName(pool)));
+
+// Tab name: "My Warband", "Trigg's Warband", "Gilgidim's Warband".
+export const warbandName = (pool, mine) => (!pool.guestName && mine ? 'My Warband' : `${warbandOwner(pool, mine)} Warband`);
+
 // Red -> amber -> green as a value approaches its cap (your sheet's RAG).
 export function ragClass(value, cap) {
   const r = value / cap;

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
-import { poolLabel } from './format.js';
+import { poolLabel, warbandName } from './format.js';
 import PoolView from './components/PoolView.jsx';
 import NewPoolForm from './components/NewPoolForm.jsx';
 import { SceneProvider } from './components/Scene.jsx';
@@ -65,19 +65,85 @@ function Header({ me, onSignOut, go }) {
   );
 }
 
-function PoolTabs({ pools, activeId, onPick, onNew }) {
+// Warbands grouped by region + ruleset, in first-seen order; within a group
+// the owner's own warband comes first, then guests in the order added.
+function groupByRuleset(warbands) {
+  const groups = [];
+  for (const w of warbands) {
+    const key = `${w.pool.region}/${w.pool.ruleset}`;
+    let g = groups.find((x) => x.key === key);
+    if (!g) groups.push((g = { key, pool: w.pool, warbands: [] }));
+    g.warbands.push(w);
+  }
+  for (const g of groups) g.warbands.sort((a, b) => Number(Boolean(a.pool.guestName)) - Number(Boolean(b.pool.guestName)));
+  return groups;
+}
+
+// "+ Guest warband": a tab that opens into a name box.
+function AddGuestTab({ onAdd }) {
+  const [name, setName] = useState(null); // non-null while open
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  if (name == null) {
+    return <button type="button" className="subtab subtab-new" onClick={() => setName('')}>+ Guest warband</button>;
+  }
+  const close = () => { setName(null); setError(null); };
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try { await onAdd(name); close(); } catch (err) { setError(err.message); } finally { setBusy(false); }
+  };
   return (
-    <nav className="pool-tabs" aria-label="Warbands">
-      {pools.map((p) => (
-        <button type="button" key={p.id} className={`tab ${p.id === activeId ? 'on' : ''}`}
-          aria-current={p.id === activeId ? 'page' : undefined} onClick={() => onPick(p.id)}>
-          {poolLabel(p)} <span className="tab-count">{p.characterCount}</span>
-        </button>
-      ))}
-      {onNew && <button type="button" className="tab tab-new" onClick={onNew}>New warband</button>}
-    </nav>
+    <form className="guest-new" onSubmit={submit} onKeyDown={(e) => { if (e.key === 'Escape') close(); }}>
+      <input type="text" value={name} maxLength={24} autoFocus placeholder="Whose warband? e.g. Trigg"
+        aria-label="Guest's name" onChange={(e) => setName(e.target.value)} />
+      <button type="submit" className="btn small primary" disabled={busy || !name.trim()}>{busy ? 'Adding…' : 'Add'}</button>
+      <button type="button" className="btn ghost small" onClick={close}>Cancel</button>
+      {error && <span className="guest-new-error" role="alert">{error}</span>}
+    </form>
   );
 }
+
+// Two rows of tabs: region + ruleset on top, then whose warband underneath.
+function WarbandTabs({ warbands, active, mine, onPick, onNew, onAddGuest }) {
+  const groups = groupByRuleset(warbands);
+  const group = groups.find((g) => g.warbands.includes(active));
+  const showSubtabs = onAddGuest || group.warbands.length > 1;
+  return (
+    <>
+      <nav className="pool-tabs" aria-label="Rulesets">
+        {groups.map((g) => {
+          const on = g === group;
+          const count = g.warbands[0].characters.length;
+          return (
+            <button type="button" key={g.key} className={`tab ${on ? 'on' : ''}`}
+              aria-current={on ? 'page' : undefined} onClick={() => onPick(g.warbands[0].pool.id)}>
+              {poolLabel(g.pool)} <span className="tab-count">{count}</span>
+            </button>
+          );
+        })}
+        {onNew && <button type="button" className="tab tab-new" onClick={onNew}>New warband</button>}
+      </nav>
+      {showSubtabs && (
+        <nav className="warband-tabs" aria-label="Warbands">
+          {group.warbands.map((w) => {
+            const on = w === active;
+            return (
+              <button type="button" key={w.pool.id} className={`subtab ${on ? 'on' : ''} ${w.pool.guestName ? 'guest' : ''}`}
+                aria-current={on ? 'page' : undefined} onClick={() => onPick(w.pool.id)}>
+                {warbandName(w.pool, mine)} <span className="tab-count">{w.characters.length}</span>
+              </button>
+            );
+          })}
+          {onAddGuest && <AddGuestTab key={group.key} onAdd={(name) => onAddGuest(group.pool, name)} />}
+        </nav>
+      )}
+    </>
+  );
+}
+
+// Keeps a list of loaded warbands current as one is saved or removed.
+const replaceWarband = (list, w) => list.map((x) => (x.pool.id === w.pool.id ? { ...w, canEdit: x.canEdit } : x));
 
 function Landing({ me }) {
   const signinError = new URLSearchParams(window.location.search).get('signin');
@@ -128,7 +194,8 @@ function SyncSummary({ result, onDismiss }) {
 }
 
 function MyPools({ me, route, go }) {
-  const [pools, setPools] = useState(null);
+  const [warbands, setWarbands] = useState(null); // [{ pool, characters, canEdit }]
+  const [loadError, setLoadError] = useState(null);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -139,16 +206,18 @@ function MyPools({ me, route, go }) {
     setSyncing(true); setSyncResult(null);
     try {
       const d = await api.sync();
-      setPools(d.pools);
+      setWarbands(d.warbands);
       setSyncResult(d);
       setSyncCount((n) => n + 1);
     } catch (e) {
       setSyncResult({ error: e });
-      api.myPools().then((d) => setPools(d.pools));
+      api.myWarbands().then((d) => setWarbands(d.warbands)).catch(setLoadError);
     } finally { setSyncing(false); }
   }, []);
 
-  // Straight after Battle.net sign-in, pull the account's characters in.
+  // Every warband (yours and your guests') loads once, here; switching tabs
+  // only shows what's already loaded. Straight after Battle.net sign-in, a
+  // sync pulls the account's characters in instead.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     if (q.has('signedin')) {
@@ -156,46 +225,66 @@ function MyPools({ me, route, go }) {
       window.history.replaceState(null, '', `${window.location.pathname}${q.size ? `?${q}` : ''}`);
       sync();
     } else {
-      api.myPools().then((d) => setPools(d.pools));
+      api.myWarbands().then((d) => setWarbands(d.warbands)).catch(setLoadError);
     }
   }, [sync]);
 
-  if (!pools) return <p className="hint pad">{syncing ? 'Pulling your characters from the armory…' : 'Loading…'}</p>;
+  if (loadError && !warbands) return <main className="landing frame"><p className="status status-error">{loadError.message}</p></main>;
+  if (!warbands) return <p className="hint pad">{syncing ? 'Pulling your characters from the armory…' : 'Loading…'}</p>;
+
+  const add = (w) => setWarbands((prev) => (prev.some((x) => x.pool.id === w.pool.id) ? prev : [...prev, w]));
 
   const create = async (region, ruleset) => {
     setBusy(true);
     try {
-      const { pool } = await api.createPool(region, ruleset);
-      setPools((prev) => (prev.some((p) => p.id === pool.id) ? prev : [...prev, pool]));
+      const w = await api.createPool(region, ruleset);
+      add(w);
       setCreating(false);
-      go(`/?warband=${pool.id}`);
+      go(`/?warband=${w.pool.id}`);
     } finally { setBusy(false); }
   };
 
-  if (pools.length === 0 || creating) {
+  const addGuest = async (pool, name) => {
+    const w = await api.createPool(pool.region, pool.ruleset, name);
+    add(w);
+    go(`/?warband=${w.pool.id}`);
+  };
+
+  if (warbands.length === 0 || creating) {
+    const pools = warbands.filter((w) => !w.pool.guestName).map((w) => w.pool);
     return (
       <main className="start frame">
         {syncResult && <SyncSummary result={syncResult} onDismiss={() => setSyncResult(null)} />}
-        <h1>{pools.length === 0 ? 'Where will you be playing?' : 'New warband'}</h1>
+        <h1>{warbands.length === 0 ? 'Where will you be playing?' : 'New warband'}</h1>
         <p className="muted">Each region and ruleset gets its own warband, so you can plan a Hardcore set separately from your PvP characters.</p>
-        {pools.length === 0 && (
+        {warbands.length === 0 && (
           <p className="muted">
             Already playing? <button type="button" className="btn small" onClick={sync} disabled={syncing}>
               {syncing ? 'Syncing…' : 'Sync with Battle.net'}
             </button> to build your warbands from the armory.
           </p>
         )}
-        <NewPoolForm existing={pools} onCreate={create} busy={busy} onCancel={pools.length ? () => setCreating(false) : null} />
+        <NewPoolForm existing={pools} onCreate={create} busy={busy} onCancel={warbands.length ? () => setCreating(false) : null} />
       </main>
     );
   }
 
-  const active = pools.find((p) => p.id === route.pool) || pools[0];
+  const active = warbands.find((w) => w.pool.id === route.pool) || warbands[0];
+  // After deleting a guest warband, fall back to your own in that ruleset.
+  const onDeleted = () => {
+    const rest = warbands.filter((w) => w !== active);
+    const home = rest.find((w) => w.pool.region === active.pool.region && w.pool.ruleset === active.pool.ruleset) || rest[0];
+    setWarbands(rest);
+    go(home ? `/?warband=${home.pool.id}` : '/');
+  };
   return (
     <main>
-      <PoolTabs pools={pools} activeId={active.id} onPick={(id) => go(`/?warband=${id}`)} onNew={() => setCreating(true)} />
+      <WarbandTabs warbands={warbands} active={active} mine onPick={(id) => go(`/?warband=${id}`)}
+        onNew={() => setCreating(true)} onAddGuest={addGuest} />
       {syncResult && <SyncSummary result={syncResult} onDismiss={() => setSyncResult(null)} />}
-      <PoolView key={`${active.id}/${syncCount}`} poolId={active.id} onSync={sync} syncing={syncing} />
+      <PoolView key={`${active.pool.id}/${syncCount}`} warband={active} mine
+        onUpdate={(w) => setWarbands((prev) => replaceWarband(prev, w))} onDeleted={onDeleted}
+        onSync={sync} syncing={syncing} />
     </main>
   );
 }
@@ -207,15 +296,19 @@ function SharedPools({ handle, route, go, me }) {
 
   if (error) return <main className="landing frame"><p className="status status-error">{error.message}</p></main>;
   if (!data) return <p className="hint pad">Loading…</p>;
-  if (data.pools.length === 0) {
+  const { warbands } = data;
+  if (warbands.length === 0) {
     return <main className="landing frame"><p>{data.owner.battletag.split('#')[0]} hasn't shared any warbands.</p></main>;
   }
-  const active = data.pools.find((p) => p.id === route.pool) || data.pools[0];
+  const active = warbands.find((w) => w.pool.id === route.pool) || warbands[0];
+  const setWarbands = (fn) => setData((d) => ({ ...d, warbands: fn(d.warbands) }));
   return (
     <main>
-      <PoolTabs pools={data.pools} activeId={active.id}
+      <WarbandTabs warbands={warbands} active={active} mine={data.isOwner}
         onPick={(id) => go(`/u/${encodeURIComponent(handle)}?warband=${id}`)} />
-      <PoolView key={active.id} poolId={active.id} />
+      <PoolView key={active.pool.id} warband={active} mine={data.isOwner}
+        onUpdate={(w) => setWarbands((prev) => replaceWarband(prev, w))}
+        onDeleted={() => { setWarbands((prev) => prev.filter((w) => w !== active)); go(`/u/${encodeURIComponent(handle)}`); }} />
       {!me.user && (
         <p className="hint pad">Want your own warband? <a href="/api/auth/login">Sign in with Battle.net</a>.</p>
       )}

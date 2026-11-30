@@ -16,9 +16,9 @@ CREATE TABLE IF NOT EXISTS pools (
   region      TEXT NOT NULL,
   ruleset     TEXT NOT NULL,
   is_public   BOOLEAN NOT NULL DEFAULT TRUE,
+  guest_name  TEXT,                          -- null = your own warband; else whose characters these are
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (user_id, region, ruleset)
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS characters (
@@ -43,3 +43,10 @@ CREATE INDEX IF NOT EXISTS characters_pool_idx ON characters (pool_id, position)
 
 -- Added November 2026: PvP rank and honorable kills from the armory.
 ALTER TABLE characters ADD COLUMN IF NOT EXISTS pvp JSONB;
+
+-- Added November 2026: guest warbands. One warband of your own per region +
+-- ruleset, plus any number of named guest warbands tracking someone else.
+ALTER TABLE pools ADD COLUMN IF NOT EXISTS guest_name TEXT;
+ALTER TABLE pools DROP CONSTRAINT IF EXISTS pools_user_id_region_ruleset_key;
+CREATE UNIQUE INDEX IF NOT EXISTS pools_own_idx ON pools (user_id, region, ruleset) WHERE guest_name IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS pools_guest_idx ON pools (user_id, region, ruleset, lower(guest_name)) WHERE guest_name IS NOT NULL;

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { handler, send } from './_lib/http.js';
 import { requireUser } from './_lib/session.js';
 import { db, ensureSchema } from './_lib/db.js';
-import { toPool } from './_lib/pools.js';
+import { listWarbands } from './_lib/pools.js';
 import { accountCharacters, ACCOUNT_REGIONS } from './_lib/blizzard.js';
 import { armoryCharacter, mapLimit } from './_lib/armory.js';
 import { MAX_CHARACTERS_PER_POOL, isValidCombo } from '../shared/gameData.js';
@@ -15,8 +15,9 @@ const lower = (s) => String(s || '').toLowerCase();
 //  - lists the characters on their Battle.net account in every region,
 //  - creates a warband for each region + ruleset that has characters,
 //  - adds new characters, or links a hand-entered one with the same name,
-//  - refreshes every linked character (including ones added by name lookup)
-//    with race, class, level and professions from the armory.
+//  - refreshes every linked character (including ones added by name lookup,
+//    and the ones in guest warbands) with race, class, level and
+//    professions from the armory.
 // Hand-entered characters that match nothing are left alone.
 export default handler(['POST'], async (req, res) => {
   const user = await requireUser(req);
@@ -32,7 +33,8 @@ export default handler(['POST'], async (req, res) => {
       return [];
     })))).flat();
 
-  const pools = await sql`SELECT * FROM pools WHERE user_id = ${user.id}`;
+  // New account characters only ever go into your own warbands, never a guest's.
+  const pools = await sql`SELECT * FROM pools WHERE user_id = ${user.id} AND guest_name IS NULL`;
   const chars = await sql`
     SELECT c.*, p.region FROM characters c JOIN pools p ON p.id = c.pool_id
     WHERE p.user_id = ${user.id} ORDER BY c.pool_id, c.position`;
@@ -86,7 +88,7 @@ export default handler(['POST'], async (req, res) => {
       if (!pool) {
         [pool] = await tx`
           INSERT INTO pools (user_id, region, ruleset) VALUES (${user.id}, ${a.region}, ${s.ruleset})
-          ON CONFLICT (user_id, region, ruleset) DO UPDATE SET region = EXCLUDED.region RETURNING *`;
+          ON CONFLICT (user_id, region, ruleset) WHERE guest_name IS NULL DO UPDATE SET region = EXCLUDED.region RETURNING *`;
         poolFor.set(`${a.region}/${s.ruleset}`, pool);
       }
 
@@ -113,11 +115,8 @@ export default handler(['POST'], async (req, res) => {
     if (touched.size) await tx`UPDATE pools SET updated_at = now() WHERE id IN ${tx([...touched])}`;
   });
 
-  const rows = await sql`
-    SELECT p.*, (SELECT count(*)::int FROM characters c WHERE c.pool_id = p.id) AS character_count
-    FROM pools p WHERE p.user_id = ${user.id} ORDER BY p.created_at`;
   send(res, 200, {
-    pools: rows.map((r) => ({ ...toPool(r), characterCount: r.character_count })),
+    warbands: await listWarbands(user.id, true),
     added: result.added.map((a) => a.name),
     linked: result.linked,
     updated: result.updated,
